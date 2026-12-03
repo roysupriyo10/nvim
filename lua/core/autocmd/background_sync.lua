@@ -9,6 +9,12 @@
 -- appearance-sync sends SIGUSR1 to every nvim after the terminal theme
 -- changes; this is the receiving end. Also applied once at startup, before
 -- the colorscheme is chosen (core/init.lua requires this module early).
+--
+-- The Signal autocmd must be `nested`: re-applying the colorscheme fires
+-- ColorScheme, and autocmds triggered from inside another autocmd are skipped
+-- otherwise. Without it the palette changes but everything hooked to
+-- ColorScheme (core.highlights overrides, lualine's theme, plugin highlight
+-- groups) is left cleared or stale.
 local M = {}
 
 local function system_mode()
@@ -38,6 +44,7 @@ vim.api.nvim_create_augroup("CoreBackgroundSync", { clear = true })
 vim.api.nvim_create_autocmd("Signal", {
 	group = "CoreBackgroundSync",
 	pattern = "SIGUSR1",
+	nested = true,
 	desc = "Sync 'background' to the system appearance",
 	callback = M.apply,
 })
